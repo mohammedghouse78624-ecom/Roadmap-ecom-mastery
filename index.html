@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ecom Mastery</title>
+<meta name="claude:search" content="A personal ecommerce mentor app that plans each day of study and brand-building work, tracks lessons, streaks, goals and weekly results. It has a today plan, roadmap, lesson tracker, mentor notes, unit-economics calculator, product scorecard and an AI coach. Clean editorial layout with a red accent; works like a habit tracker and study planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef0);--mute:light-dark(#5b6670,#93a3ad);--line:light-dark(#dfe5e9,#26363f);--panel:light-dark(#e3ecf0,#17252c);--card:light-dark(#fff,#132028);--red:#e3120b;--slate:light-dark(#2e6f8e,#6fb0cf);--ok:light-dark(#1d7a3e,#5cc887);--warn:light-dark(#a15c00,#f0b45a);--serif:"Source Serif 4",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);line-height:1.1;margin:0 0 .4em}h1{font-size:clamp(30px,5vw,44px)}h2{font-size:26px}h3{font-size:19px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+#side{border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 6px 18px}.brand b{display:block;width:12px;height:28px;background:var(--red)}
+.brand span{font:700 20px var(--serif)}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--panel)}.nav a.on{background:var(--ink);color:var(--bg)}
+.nav svg{width:18px;height:18px;flex:none}
+#sync{margin-top:auto;font-size:13px;color:var(--mute);padding:8px 12px}
+main{padding:24px clamp(16px,3vw,40px) 110px;max-width:1240px;width:100%}
+#tabs{display:none}
+@media(max-width:900px){#app{grid-template-columns:1fr}#side{display:none}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+#tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:12px;color:var(--mute);text-decoration:none;min-height:56px;justify-content:center}
+#tabs a.on{color:var(--red);font-weight:600}#tabs svg{width:22px;height:22px}}
+#timerpill{position:fixed;right:16px;top:12px;z-index:30;background:var(--red);color:#fff;border:0;border-radius:99px;padding:8px 14px;font-weight:600;display:none}
+#more{position:fixed;inset:0;background:#0008;z-index:40;display:none;align-items:flex-end}
+#more>div{background:var(--bg);width:100%;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#more a{padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+</style>
+<div id="app">
+<aside id="side"><div class="brand"><b></b><span>Ecom Mastery</span></div><nav class="nav" id="nav"></nav><div id="sync">Loading…</div></aside>
+<main id="view"><h1>Loading your plan…</h1><p id="loadmsg">Fetching lessons…</p></main>
+</div>
+<nav id="tabs"></nav>
+<button id="timerpill" aria-label="Focus timer running – open Today"></button>
+<div id="more" role="dialog" aria-label="More sections"><div id="morelist"></div></div>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.kicker{color:var(--red);font-weight:700;font-size:14px;margin:0 0 6px}
+.sub{color:var(--mute);margin:0}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.band{background:var(--panel);border-radius:14px;padding:20px}
+.hero{background:var(--ink);color:var(--bg);border-radius:16px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;margin-bottom:16px}
+.hero h2{color:var(--bg);font-size:clamp(24px,3.4vw,34px)}
+.hero p{margin:.2em 0;opacity:.85}
+@media(max-width:600px){.hero{grid-template-columns:1fr}#heroStats .g4{grid-template-columns:1fr 1fr}.ring{width:96px;height:96px}}
+.big{font:700 34px/1 var(--serif)}.lbl{font-size:13px;color:var(--mute)}
+.stat .big{color:var(--ink)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.bar.ok i{background:var(--ok)}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:9px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk input[type=checkbox]{width:24px;height:24px;accent-color:var(--red);flex:none;margin:1px 0 0}
+.chk .t{font-weight:500}.chk .m{font-size:13px;color:var(--mute)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--ink)}
+.pill.MUST{background:var(--red);color:#fff}.pill.SHOULD{background:var(--slate);color:#fff}
+.alert{border-left:5px solid var(--red);background:var(--panel);padding:12px 16px;border-radius:8px;margin-bottom:16px}
+.alert.ok{border-color:var(--ok)}
+input[type=text],input[type=number],input[type=date],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+details summary{cursor:pointer;font-weight:600}
+.ring{width:120px;height:120px}
+.tabsrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabsrow button{border:1px solid var(--line);background:transparent;border-radius:99px;padding:8px 14px;min-height:40px}
+.tabsrow button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+.chat{display:grid;gap:10px;margin:12px 0}
+.msg{padding:12px 14px;border-radius:12px;max-width:85%;white-space:pre-wrap}
+.msg.u{background:var(--ink);color:var(--bg);justify-self:end}.msg.a{background:var(--panel)}
+.timer{font:700 56px/1 var(--serif);letter-spacing:1px}
+.stack td{}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ds(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diffD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fdate=s=>pd(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+/* ---------------- icons ---------------- */
+const I={today:'<path d="M3 10h18M7 3v4M17 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/><path d="m9 15 2 2 4-4"/>',road:'<path d="M4 19 9 5M20 19 15 5M12 6v2M12 11v2M12 16v2"/>',lessons:'<path d="M4 5h16v12H4z"/><path d="m10 9 5 2.5-5 2.5z"/><path d="M8 21h8"/>',mentor:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',review:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',numbers:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2"/>',india:'<path d="M12 3c4 3 6 6 6 9a6 6 0 0 1-12 0c0-3 2-6 6-9z"/>',library:'<path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.8-1 3.2 15.6-3.8.9z"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-2 3.4-.2-.1a1.7 1.7 0 0 0-1.9 0 1.7 1.7 0 0 0-.9 1.5V22h-4v-.2a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1-2.9-2.9.1-.1a1.7 1.7 0 0 0 .3-1.8A1.7 1.7 0 0 0 3.6 15H3v-4h.2a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1 2.9-2.9.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3h4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1 2.9 2.9-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H22v4h-.2a1.7 1.7 0 0 0-1.5 1z"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const VIEWS=[['today','Today'],['roadmap','Roadmap','road'],['lessons','Lessons'],['mentor','Sovansh 1:1'],['goals','Goals'],['review','Weekly review'],['numbers','Numbers'],['india','India playbook'],['library','Library'],['coach','AI coach'],['settings','Settings']];
+const TABS=['today','roadmap','lessons','mentor'];
+
+/* ---------------- store: synced via Claude db, cached in localStorage ---------------- */
+const LS='ecom_mastery_v1';
+let S={};try{S=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){S={}}
+let col=null,timers={};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const setSync=t=>{$('#sync').textContent=t};
+function put(k,v){S[k]=v;saveLocal();if(!col)return;clearTimeout(timers[k]);timers[k]=setTimeout(()=>{const p=v==null?col.doc(k).delete():col.doc(k).set(v);Promise.resolve(p).then(()=>setSync('Synced across your devices ✓')).catch(()=>setSync('Saved on this device – sync failed, will retry on next change'))},400)}
+const get=(k,d)=>S[k]??d;
+async function connect(){
+  setSync('Saved on this device');
+  try{
+    if(!window.claude?.use)return setSync('Saved on this device only (open the claude.ai link to sync)');
+    const user=await claude.use('user'),db=await claude.use('db');
+    if(!user||!db)return setSync('Saved on this device only');
+    const id=await user.id();col=db.collection('data/users/'+id);
+    let first=true;
+    const to=setTimeout(()=>{if(first)setSync('Saved on this device – cloud is slow')},10000);
+    col.onSnapshot(snap=>{
+      const remote={};snap.docs.forEach(d=>{remote[d.id]=d.data()});
+      if(first){first=false;clearTimeout(to);
+        if(snap.metadata?.fromCache)return;
+        if(!Object.keys(remote).length&&Object.keys(S).length){Object.entries(S).forEach(([k,v])=>col.doc(k).set(v));setSync('Uploaded your progress – synced ✓');return}
+      }
+      S={...S,...remote};saveLocal();setSync('Synced across your devices ✓');
+      const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render();
+    },()=>setSync('Saved on this device – cloud unavailable'));
+  }catch(e){setSync('Saved on this device only')}
+}
+
+/* ---------------- data ---------------- */
+let CORE=[],LIB=null,C={};
+const DEF={start:'2026-12-28',desk:2,dsp:1.5,com:2,csp:1.25,days:6,goal:'2027-12-19',target:500000,name:'',ads:false};
+const cfg=()=>({...DEF,...get('settings',{})});
+const pk=i=>'p_c'+i, lk=i=>'p_l'+i;
+const st=k=>get(k)?.s||'';
+const isSched=r=>r[7]==='MUST'||r[7]==='SHOULD';
+let SCH=[];
+function schedule(){
+  const c=cfg(),cum={D:0,C:0};
+  SCH=CORE.map((r,i)=>{if(!isSched(r))return null;const t=r[2];const sp=t==='C'?c.csp:c.dsp,cap=(t==='C'?c.com:c.desk)*c.days;cum[t]+=(r[6]||0)/60/sp;return Math.max(1,Math.ceil(cum[t]/cap-1e-9))});
+}
+const weekNow=()=>Math.max(1,Math.floor(diffD(cfg().start,today())/7)+1);
+const weekDate=w=>addD(cfg().start,(w-1)*7);
+function stats(){
+  let tot=0,done=0,hrs=0,hd=0,exp=0;const w=weekNow(),frac=Math.min(1,Math.max(0,(diffD(weekDate(w),today())+1)/7)),started=diffD(cfg().start,today())>=0;
+  CORE.forEach((r,i)=>{if(!isSched(r))return;tot++;hrs+=r[6]/60;if(st(pk(i))==='Done'){done++;hd+=r[6]/60}if(started){if(SCH[i]<w)exp++;else if(SCH[i]===w)exp+=frac}});
+  return {tot,done,hrs,hd,exp:Math.round(exp),gap:done-Math.round(exp),pct:tot?done/tot:0};
+}
+
+/* ---------------- daily tasks & streak ---------------- */
+const HUNT=['Brief + weekly review','Scan (90 min) – find 20 rising products','Rubric – score 8 products','Math – run the numbers on 3','India check – who runs this in India?','Creative dig – mine 20 hooks','Source – supplier messages & samples'];
+function tasksFor(dstr){
+  const sun=pd(dstr).getDay()===0,c=cfg();
+  if(sun)return [['review','Fill this week\'s review (Weekly review page)'],['brief','Write the 1-page product brief + next week\'s ad briefs'],['plan','Prepare questions for Sovansh'],['rest','Rest – no guilt, you earned it']];
+  const t=[['study',`Deep study – ${c.desk} hrs on today's lessons`],['hunt','Ads Library hunt – 45 min, log in pattern journal'],['action','Do today\'s brand action'],['huntstep','Weekly Hunt: '+HUNT[pd(dstr).getDay()]],['md','Score my 5 micro-decisions before sleep'],['sleep','7 hours sleep (8 AM – 3 PM)']];
+  if(c.ads)t.splice(2,0,['kill','Morning kill list – switch off losing ads']);
+  return t;
+}
+const dayDoc=d=>get('day_'+d,{t:{},mins:0});
+function score(d){const t=tasksFor(d),x=dayDoc(d).t||{};return t.filter(([k])=>x[k]).length/t.length}
+function streak(){let n=0,d=today();if(score(d)<.6)d=addD(d,-1);while(score(d)>=.6&&n<1000){n++;d=addD(d,-1)}return n}
+function best(){let b=+get('best',0);const s=streak();if(s>b){b=s;put('best',b)}return b}
+
+/* ---------------- focus timer ---------------- */
+let TM={len:50*60,left:50*60,run:false,iv:null};
+function tick(){if(!TM.run)return;TM.left--;if(TM.left<=0){TM.run=false;clearInterval(TM.iv);const d=dayDoc(today());put('day_'+today(),{...d,mins:(d.mins||0)+Math.round(TM.len/60)});TM.left=TM.len;try{new AudioContext().resume()}catch(e){}}paintTimer()}
+function paintTimer(){const m=Math.floor(TM.left/60),s=TM.left%60,t=pad(m)+':'+pad(s);const el=$('#tm');if(el)el.textContent=t;const p=$('#timerpill');p.style.display=TM.run&&location.hash!=='#today'&&location.hash!==''?'block':'none';p.textContent='Focus '+t;const b=$('#tmgo');if(b)b.textContent=TM.run?'Pause':'Start focus'}
+
+/* ---------------- shell ---------------- */
+function shell(){
+  const cur=(location.hash||'#today').slice(1);
+  $('#nav').innerHTML=VIEWS.map(([k,l,icn])=>`<a href="#${k}" class="${cur===k?'on':''}">${ic(icn||k)}${l}</a>`).join('');
+  $('#tabs').innerHTML=TABS.map(k=>{const v=VIEWS.find(x=>x[0]===k);return `<a href="#${k}" class="${cur===k?'on':''}">${ic(v[2]||k)}${v[1].replace('Sovansh 1:1','Mentor')}</a>`}).join('')+`<a href="#" id="morebtn" class="${TABS.includes(cur)?'':'on'}">${ic('more')}More</a>`;
+  $('#morelist').innerHTML=VIEWS.filter(v=>!TABS.includes(v[0])).map(([k,l])=>`<a href="#${k}">${l}</a>`).join('');
+}
+function render(){shell();const v=(location.hash||'#today').slice(1);const f=R[v]||R.today;$('#view').innerHTML=f();(A[v]||(()=>{}))();paintTimer();window.scrollTo?.(0,0)}
+addEventListener('hashchange',()=>{$('#more').style.display='none';render()});
+document.addEventListener('click',e=>{
+  if(e.target.closest('#morebtn')){e.preventDefault();$('#more').style.display='flex'}
+  else if(e.target.id==='more')$('#more').style.display='none';
+  if(e.target.closest('#timerpill'))location.hash='#today';
+});
+
+/* ---------------- views ---------------- */
+const R={},A={};
+function lessonRow(i,showDate){const r=CORE[i],k=pk(i),s=st(k);return `<div class="chk ${s==='Done'?'done':''}"><input type="checkbox" data-done="${i}" ${s==='Done'?'checked':''} aria-label="Mark watched"><div><div class="t">${esc(r[5])}</div><div class="m">${esc(r[3])} · ${Math.round(r[6])} min${showDate&&SCH[i]?' · week of '+fdate(weekDate(SCH[i])):''} · <span class="pill ${r[7].split(' ')[0]}">${esc(r[7])}</span></div></div></div>`}
+function bindDone(root=document){root.querySelectorAll('[data-done]').forEach(cb=>cb.onchange=()=>{const i=+cb.dataset.done,k=pk(i),o=get(k,{});put(k,cb.checked?{...o,s:'Done',d:today()}:{...o,s:'',d:''});cb.closest('.chk').classList.toggle('done',cb.checked);const h=$('#heroStats');if(h)h.innerHTML=heroStats()})}
+function todayPlan(track){const c=cfg(),budget=(track==='C'?c.com*c.csp:c.desk*c.dsp)*60;let used=0;const out=[];
+  CORE.forEach((r,i)=>{if(isSched(r)&&r[2]===track&&get(pk(i))?.d===today())out.push(i)});
+  for(let i=0;i<CORE.length;i++){const r=CORE[i];if(!isSched(r)||r[2]!==track||st(pk(i))==='Done')continue;if(used>0&&used+r[6]>budget*1.1)break;out.push(i);used+=r[6];if(used>=budget)break}
+  return out}
+function currentSession(){for(let i=0;i<CORE.length;i++){const r=CORE[i];if(isSched(r)&&r[2]==='D'&&st(pk(i))!=='Done')return C.sessions.find(s=>s.id===r[1]&&s.st===r[0])}return null}
+function heroStats(){const s=stats(),stk=streak(),b=best();
+  return `<div class="grid g4" style="margin-top:10px"><div><div class="big" style="color:var(--bg)">${Math.round(s.pct*100)}%</div><div style="opacity:.75;font-size:13px">core plan done (${s.done}/${s.tot})</div></div><div><div class="big" style="color:var(--bg)">${stk}</div><div style="opacity:.75;font-size:13px">day streak · best ${b}</div></div><div><div class="big" style="color:${s.gap<0?'#ff7a73':'#7fe0a0'}">${s.gap>0?'+':''}${s.gap}</div><div style="opacity:.75;font-size:13px">${s.gap<0?'lessons behind plan':'lessons ahead of plan'}</div></div><div><div class="big" style="color:var(--bg)">${Math.max(0,diffD(today(),cfg().goal))}</div><div style="opacity:.75;font-size:13px">days to your 1-year goal</div></div></div>`}
+function mentorLine(){const s=stats(),y=score(addD(today(),-1)),started=diffD(cfg().start,today())>=0;
+  if(!started)return ['Before the plan starts on '+fdate(cfg().start)+': finish Sovansh\'s 3 pending lectures.','Open the Sovansh 1:1 page – Meta Machine first.'];
+  if(s.gap<=-15)return ['You are '+(-s.gap)+' lessons behind. No new excuses.','Today: double the first study block, skip the phone until it is done.'];
+  if(y<.5&&pd(today()).getDay()!==1)return ['Yesterday slipped. That\'s one day – not a pattern yet.','Win the first 2 minutes: open today\'s first lesson right now.'];
+  if(s.gap<0)return ['Slightly behind. Close the gap this week.','Finish today\'s plan plus one extra lesson.'];
+  return ['On track. Now make it count on the store, not just in your notes.','Watching is 30%. The brand action is the other 70%.']}
+function nextFest(){const m=new Date().getMonth()+1;const L=[[1,0],[2,1],[3,2],[4,3],[6,4],[8,5],[9,6],[10,7],[11,8],[12,9]];for(let k=0;k<12;k++){const mm=((m-1+k)%12)+1;const f=L.find(x=>x[0]===mm);if(f){const c=C.CAL[f[1]];return {c,soon:k<=1}}}}
+R.today=()=>{const c=cfg(),d=today(),dd=dayDoc(d),tk=tasksFor(d),[ml1,ml2]=mentorLine(),ses=currentSession(),desk=todayPlan('D'),com=todayPlan('C'),fest=nextFest(),q=C.NOTES[(diffD('2026-01-01',d)%C.NOTES.length+C.NOTES.length)%C.NOTES.length],sc=Math.round(score(d)*100);
+ const deskM=desk.reduce((a,i)=>a+CORE[i][6],0),comM=com.reduce((a,i)=>a+CORE[i][6],0);
+ return `<div class="top"><div><p class="kicker">${DAYN[pd(d).getDay()]}, ${fdate(d)} · week ${weekNow()}</p><h1>${c.name?esc(c.name)+', ':''}${esc(ml1)}</h1><p class="sub">${esc(ml2)}</p></div></div>
+ <section class="hero"><svg class="ring" viewBox="0 0 120 120" aria-label="Today's score ${sc}%"><circle cx="60" cy="60" r="50" fill="none" stroke="#ffffff26" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#e3120b" stroke-width="12" stroke-linecap="${sc?'round':'butt'}" stroke-dasharray="${314*sc/100} 314" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" fill="currentColor" style="font:700 28px var(--serif)">${sc}%</text><text x="60" y="78" text-anchor="middle" fill="currentColor" style="font:12px Inter;opacity:.7">today</text></svg>
+ <div><h2>Today's non-negotiables</h2><p>Hit 60% or more to keep the streak alive.</p><div id="heroStats">${heroStats()}</div></div></section>
+ <div class="grid g2">
+ <div class="card"><h3>Checklist</h3>${tk.map(([k,l])=>`<label class="chk ${dd.t?.[k]?'done':''}"><input type="checkbox" data-task="${k}" ${dd.t?.[k]?'checked':''}><div><div class="t">${esc(l)}</div></div></label>`).join('')}
+ ${pd(d).getDay()?`<label class="f" style="margin-top:10px">Micro-decisions won today (0–5)<input type="number" min="0" max="5" id="mdscore" value="${dd.md??''}"></label>`:''}</div>
+ <div class="card"><h3>Focus timer</h3><p class="note">50 minutes, phone face down. Finished blocks add to today's study time.</p><div class="timer" id="tm">50:00</div><div class="row" style="margin-top:12px"><button class="btn red" id="tmgo">Start focus</button><button class="btn ghost" id="tmreset">Reset</button><button class="btn ghost sm" id="tm25">25 min</button></div><p class="note" style="margin-top:12px">Studied today: <b>${dd.mins||0} min</b> of ${c.desk*60}</p><div class="bar ok"><i style="width:${Math.min(100,(dd.mins||0)/(c.desk*60)*100)}%"></i></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:16px">
+ <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Desk – watch today</h3><span class="note">${Math.round(deskM)} min · at ${c.dsp}x ≈ ${Math.round(deskM/c.dsp)} min</span></div>${desk.length?desk.map(i=>lessonRow(i)).join(''):'<p>Core desk track complete. Move to the Library – India add-ons first.</p>'}</div>
+ <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Commute – listen today</h3><span class="note">${Math.round(comM)} min</span></div>${com.length?com.map(i=>lessonRow(i)).join(''):'<p>Commute track done – use Library "Mindset" items.</p>'}</div>
+ </div>
+ ${(()=>{const pend=C.STAT.map((x,i)=>[x,get('mn_s'+i,x[4])]).filter(([,v])=>v!=='Done');return pend.length?`<div class="alert" style="margin-top:16px"><b>Sovansh first:</b> ${pend.length} lecture${pend.length>1?'s':''} pending – ${pend.map(([x])=>esc(x[0].split('←')[0].trim())).join(' → ')}. <a href="#mentor">Open his notes</a></div>`:''})()}
+ ${ses?`<div class="band" style="margin-top:16px"><p class="kicker">Current session ${esc(ses.id)} · ${esc(C.stages[ses.st].split('·')[1]||'')}</p><h3>${esc(ses.t)}</h3>${ses.india?`<p><b>India note:</b> ${esc(ses.india)}</p>`:''}${ses.act?`<p><b>Do this on your brand:</b> ${esc(ses.act)}</p>`:''}<button class="btn sm" data-act="${esc(ses.st+'_'+ses.id)}">${get('act_'+ses.st+'_'+ses.id)==='Done'?'Action done ✓':'Mark action done'}</button></div>`:''}
+ <div class="grid g3" style="margin-top:16px">
+ <div class="card"><p class="kicker">Mentor rule of the day</p><b>${esc(q[1])}</b><p class="note">${esc(q[3])}</p><p class="note">Sovansh · ${esc(q[0])}</p></div>
+ <div class="card"><p class="kicker">Next sale season</p><b>${esc(fest.c[1])}</b><p class="note">${esc(fest.c[0])} · start prep: ${esc(fest.c[3])}</p><p>${esc(fest.c[2])}</p></div>
+ <div class="card"><p class="kicker">Need a push?</p><p>Your AI coach knows your plan and progress.</p><a class="btn sm" href="#coach" style="display:inline-block;text-decoration:none">Talk to the coach</a></div>
+ </div>`};
+A.today=()=>{bindDone();document.querySelectorAll('[data-task]').forEach(cb=>cb.onchange=()=>{const d=today(),o=dayDoc(d);put('day_'+d,{...o,t:{...o.t,[cb.dataset.task]:cb.checked}});render()});
+ const md=$('#mdscore');if(md)md.onchange=()=>{const d=today(),o=dayDoc(d),v=Math.max(0,Math.min(5,+md.value||0));put('day_'+d,{...o,md:v,t:{...o.t,md:true}});render()};
+ $('#tmgo').onclick=()=>{TM.run=!TM.run;if(TM.run){TM.iv=setInterval(tick,1000)}else clearInterval(TM.iv);paintTimer()};
+ $('#tmreset').onclick=()=>{TM.run=false;clearInterval(TM.iv);TM.len=TM.left=50*60;paintTimer()};
+ $('#tm25').onclick=()=>{TM.run=false;clearInterval(TM.iv);TM.len=TM.left=25*60;paintTimer()};
+ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const k='act_'+b.dataset.act;put(k,get(k)==='Done'?'':'Done');render()})};
+
+/* Roadmap */
+R.roadmap=()=>{const rows=C.stages.map((sname,si)=>{const ss=C.sessions.filter(s=>s.st===si);return `<section style="margin-bottom:22px"><h2>${esc(sname)}</h2><div class="grid g2">${ss.map(s=>{let t=0,d=0,first=null;CORE.forEach((r,i)=>{if(r[0]===si&&r[1]===s.id&&isSched(r)){t++;if(st(pk(i))==='Done')d++;if(first===null)first=SCH[i]}});const ad=get('act_'+si+'_'+s.id)==='Done';return `<div class="card"><div class="row" style="justify-content:space-between"><span class="pill">${esc(s.id)}</span><span class="note">${t?(first?'starts '+fdate(weekDate(first)):''):'later / optional'}</span></div><h3 style="margin-top:8px">${esc(s.t)}</h3><p class="note">${esc(s.c)}</p><div class="bar ${d===t&&t?'ok':''}"><i style="width:${t?d/t*100:0}%"></i></div><p class="note">${d}/${t} lessons</p>${s.india?`<details><summary>India note</summary><p>${esc(s.india)}</p></details>`:''}${s.act?`<p style="margin:.6em 0 0"><b>Action:</b> ${esc(s.act)}</p>`:''}<div class="row" style="margin-top:10px"><a class="btn sm ghost" style="text-decoration:none" href="#lessons" data-ses="${esc(si+'|'+s.id)}">Open lessons</a>${s.act?`<button class="btn sm ${ad?'':'red'}" data-act="${esc(si+'_'+s.id)}">${ad?'Action done ✓':'Mark action done'}</button>`:''}</div></div>`}).join('')}</div></section>`}).join('');
+ return `<div class="top"><div><p class="kicker">Evolve + Daily Mentor Academy</p><h1>Your roadmap</h1><p class="sub">Stages run top to bottom. Every session ends with one action on your real store.</p></div></div>${rows}`};
+A.roadmap=()=>{document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const k='act_'+b.dataset.act;put(k,get(k)==='Done'?'':'Done');render()});document.querySelectorAll('[data-ses]').forEach(a=>a.onclick=()=>{LF={...LF,ses:a.dataset.ses,page:0}})};
+
+/* Lessons */
+let LF={stage:'',ses:'',pri:'sched',stat:'',q:'',page:0};
+R.lessons=()=>{const opt=(v,l,cur)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
+ return `<div class="top"><div><p class="kicker">Core tracker</p><h1>Lessons</h1><p class="sub">Tick when watched. Open a lesson for its India note, file path and your takeaway.</p></div></div>
+ <div class="grid g4" style="margin-bottom:14px"><label class="f">Stage<select id="fst">${opt('','All stages',LF.stage)}${C.stages.map((s,i)=>opt(String(i),s,LF.stage)).join('')}</select></label>
+ <label class="f">Priority<select id="fpr">${opt('sched','MUST + SHOULD',LF.pri)}${opt('','All',LF.pri)}${['MUST','SHOULD','SKIM','SKIP','LATER'].map(p=>opt(p,p,LF.pri)).join('')}</select></label>
+ <label class="f">Status<select id="fsa">${opt('','All',LF.stat)}${opt('todo','Not done',LF.stat)}${opt('Done','Done',LF.stat)}${opt('Revise','Revise',LF.stat)}</select></label>
+ <label class="f">Search<input type="text" id="fq" value="${esc(LF.q)}" placeholder="hooks, CRO, offers…"></label></div>
+ ${LF.ses?`<p class="alert ok">Showing session ${esc(LF.ses.split('|')[1])} only. <button class="btn sm ghost" id="clrses">Show all</button></p>`:''}
+ <div id="llist"></div>`};
+function lessonList(){const f=CORE.map((r,i)=>i).filter(i=>{const r=CORE[i],s=st(pk(i));if(LF.stage!==''&&String(r[0])!==LF.stage)return false;if(LF.ses){const[a,b]=LF.ses.split('|');if(String(r[0])!==a||r[1]!==b)return false}if(LF.pri==='sched'&&!isSched(r))return false;if(LF.pri&&LF.pri!=='sched'&&!r[7].startsWith(LF.pri))return false;if(LF.stat==='todo'&&s==='Done')return false;if(LF.stat&&LF.stat!=='todo'&&s!==LF.stat)return false;if(LF.q&&!(r[5]+' '+r[3]+' '+r[4]).toLowerCase().includes(LF.q.toLowerCase()))return false;return true});
+ const per=40,pages=Math.max(1,Math.ceil(f.length/per));LF.page=Math.min(LF.page,pages-1);const sl=f.slice(LF.page*per,LF.page*per+per);
+ $('#llist').innerHTML=`<p class="note">${f.length} lessons · ${Math.round(f.reduce((a,i)=>a+CORE[i][6],0)/60)} hrs</p><div class="card">${sl.map(i=>{const r=CORE[i],o=get(pk(i),{});const ses=C.sessions.find(s=>s.id===r[1]&&s.st===r[0]);return `<div>${lessonRow(i,true)}<details style="margin:0 0 10px 40px"><summary class="note">Details, notes & file</summary><p class="note">Session ${esc(r[1])} · ${esc(r[4])}</p>${r[8]||ses?.india?`<p><b>India note:</b> ${esc(r[8]||ses.india)}</p>`:''}<label class="f">My takeaway<input type="text" data-tk="${i}" value="${esc(o.t||'')}"></label><div class="row" style="margin-top:8px"><select data-st="${i}" style="max-width:180px"><option value="">Not started</option>${['Watching','Done','Revise'].map(x=>`<option ${o.s===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm ghost" data-copy="${esc(r[9])}">Copy file path</button></div></details></div>`}).join('')||'<p>No lessons match.</p>'}</div>
+ <div class="row" style="justify-content:center;margin-top:12px"><button class="btn sm ghost" id="pprev" ${LF.page?'':'disabled'}>Previous</button><span class="note">Page ${LF.page+1} of ${pages}</span><button class="btn sm ghost" id="pnext" ${LF.page<pages-1?'':'disabled'}>Next</button></div>`;
+ bindDone($('#llist'));
+ $('#llist').querySelectorAll('[data-tk]').forEach(x=>x.onchange=()=>{const k=pk(+x.dataset.tk);put(k,{...get(k,{}),t:x.value})});
+ $('#llist').querySelectorAll('[data-st]').forEach(x=>x.onchange=()=>{const k=pk(+x.dataset.st);put(k,{...get(k,{}),s:x.value,d:x.value==='Done'?today():''});lessonList()});
+ bindCopy($('#llist'));
+ $('#pprev').onclick=()=>{LF.page--;lessonList();scrollTo(0,0)};$('#pnext').onclick=()=>{LF.page++;lessonList();scrollTo(0,0)}}
+function bindCopy(root){root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied ✓'}catch(e){b.textContent='Copy blocked – path shown';b.insertAdjacentHTML('afterend',`<code class="note">${esc(b.dataset.copy)}</code>`)}})}
+A.lessons=()=>{const up=()=>{LF.stage=$('#fst').value;LF.pri=$('#fpr').value;LF.stat=$('#fsa').value;LF.q=$('#fq').value;LF.page=0;lessonList()};['#fst','#fpr','#fsa'].forEach(s=>$(s).onchange=up);$('#fq').oninput=up;const c=$('#clrses');if(c)c.onclick=()=>{LF.ses='';render()};lessonList()};
+
+/* Mentor */
+R.mentor=()=>{const N=C.NOTES,lec=[...new Set(N.map(n=>n[0]))];
+ return `<div class="top"><div><p class="kicker">Your 1:1 coaching</p><h1>Sovansh</h1><p class="sub">Finish the 3 pending lectures this week: Meta Machine → Creative Factory → Landing Page Lab.</p></div></div>
+ <div class="card"><h3>Lectures</h3><div class="scroll"><table class="stack"><thead><tr><th>Lecture</th><th>Folder</th><th>Time</th><th>Do this</th><th>Status</th></tr></thead><tbody>${C.STAT.map((s,i)=>{const v=get('mn_s'+i,s[4]);return `<tr><td><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${esc(s[2])}</td><td>${esc(s[3])}</td><td><select data-ms="${i}" style="min-width:130px">${['Not started','Reading','Done'].map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select></td></tr>`}).join('')}</tbody></table></div></div>
+ <h2 style="margin-top:22px">What to write in your notes</h2><p class="sub">NOTE = write it down. SKIM = read once. Tick each point once it's in your notebook.</p>
+ <div class="tabsrow" id="lectabs">${lec.map((l,i)=>`<button data-lt="${i}" class="${i===MT?'on':''}">${esc(l)}</button>`).join('')}</div>
+ <div class="card" id="lecnotes">${N.map((n,i)=>n[0]===lec[MT]?`<label class="chk ${get('mn_n'+i)?'done':''}"><input type="checkbox" data-mn="${i}" ${get('mn_n'+i)?'checked':''}><div><div class="t">${esc(n[1])} <span class="pill ${n[2]==='NOTE'?'MUST':''}">${esc(n[2])}</span></div><div>${esc(n[3])}</div></div></label>`:'').join('')}</div>
+ <details class="card" style="margin-top:16px"><summary>Finished lectures – revise once a month</summary>${C.REV.map(r=>`<div class="chk"><div><div class="t">${esc(r[0])} · ${esc(r[1])}</div><div class="m">${esc(r[2])}</div></div></div>`).join('')}</details>
+ <h2 style="margin-top:22px">What he needs from you</h2><div class="card">${C.DEL.map((d,i)=>{const v=get('mn_d'+i,'');return `<div class="chk ${v==='Done'?'done':''}"><div style="flex:1"><div class="t">${esc(d[1])}</div><div class="m">${esc(d[0])} · ${esc(d[2])} · Lecture ${esc(d[3])}</div></div><select data-md="${i}" style="max-width:140px">${['','In progress','Done','Ongoing'].map(x=>`<option value="${x}" ${x===v?'selected':''}>${x||'To do'}</option>`).join('')}</select></div>`}).join('')}</div>
+ <h2 style="margin-top:22px">Questions for your next call</h2><div class="grid g2">${C.Q.map((q,i)=>`<div class="card"><h3>${i+1}. ${esc(q[0])}</h3><p class="note">${esc(q[1])}</p><p class="note"><b>Why:</b> ${esc(q[2])}</p><label class="f">His answer<textarea data-mq="${i}">${esc(get('mn_q'+i,''))}</textarea></label></div>`).join('')}</div>`};
+let MT=0;
+A.mentor=()=>{document.querySelectorAll('[data-ms]').forEach(s=>s.onchange=()=>put('mn_s'+s.dataset.ms,s.value));document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{MT=+b.dataset.lt;render()});document.querySelectorAll('[data-mn]').forEach(c=>c.onchange=()=>{put('mn_n'+c.dataset.mn,c.checked);c.closest('.chk').classList.toggle('done',c.checked)});document.querySelectorAll('[data-md]').forEach(s=>s.onchange=()=>put('mn_d'+s.dataset.md,s.value));document.querySelectorAll('[data-mq]').forEach(t=>t.onchange=()=>put('mn_q'+t.dataset.mq,t.value))};
+
+/* Goals */
+const DEFG={why:'',dreams:[],ms:[['Months 1–2','Finish Stage 1. Breakeven ROAS known. First ad batches live with clean tracking.'],['Month 3','First profitable week. Offer stack + PSL page live.'],['Months 4–6','Profitable most weeks. Creative machine running (batch every 3–4 days). WhatsApp flows live.'],['Months 7–9','Navratri → Diwali push. Second product shortlisted. Custom/branded product plan.'],['Months 10–12','Hit your monthly profit target. First hire (editor or VA). Plan Year 2 (international).']]};
+R.goals=()=>{const g={...DEFG,...get('goals',{})},c=cfg(),left=Math.max(0,diffD(today(),c.goal)),w=weeks();
+ return `<div class="top"><div><p class="kicker">Why you're doing this</p><h1>${left} days to your 1-year goal</h1><p class="sub">Goal date ${fdate(c.goal)} ${pd(c.goal).getFullYear()} · target ${inr(c.target)} profit per month (change in Settings).</p></div></div>
+ <div class="grid g2"><div class="card"><h3>My why</h3><textarea id="gwhy" placeholder="Write it like you mean it. Who are you doing this for?">${esc(g.why)}</textarea></div>
+ <div class="card"><h3>Dreams to pay for</h3>${g.dreams.map((d,i)=>`<div class="chk ${d.done?'done':''}"><input type="checkbox" data-dd="${i}" ${d.done?'checked':''}><div style="flex:1"><div class="t">${esc(d.t)}</div><div class="m">${d.a?inr(d.a):''}</div></div><button class="btn sm ghost" data-dx="${i}" aria-label="Remove">✕</button></div>`).join('')||'<p class="note">Add the things this business will buy you and your family.</p>'}
+ <div class="row" style="margin-top:10px"><input type="text" id="dt" placeholder="Dream" style="flex:2"><input type="number" id="da" placeholder="₹ cost" style="flex:1"><button class="btn sm" id="dadd">Add</button></div></div></div>
+ <h2 style="margin-top:22px">Milestones</h2><p class="sub">A suggested path – edit the text to make it yours.</p><div class="grid g3">${g.ms.map((m,i)=>`<div class="card ${get('ms_'+i)?'':''}"><label class="chk" style="border:0;padding:0"><input type="checkbox" data-msd="${i}" ${get('ms_'+i)?'checked':''}><b>${esc(m[0])}</b></label><textarea data-mst="${i}" style="margin-top:8px">${esc(m[1])}</textarea></div>`).join('')}</div>
+ <h2 style="margin-top:22px">Results vs target</h2>${resultsChart(w)}`};
+function weeks(){const out=[];for(let n=1;n<=53;n++){const v=get('wk_'+n);if(v&&(v.rev||v.spend||v.profit))out.push([n,v])}return out}
+function resultsChart(w){if(!w.length)return '<div class="card"><p>Log revenue, ad spend and profit in Weekly review each Sunday – your chart appears here.</p></div>';
+ const tgt=cfg().target/4.33,max=Math.max(tgt,...w.map(([,v])=>Math.max(+v.rev||0,+v.profit||0)));
+ return `<div class="card"><p class="note">Weekly profit (red) and revenue (grey). Dashed line = weekly profit needed for your target (${inr(tgt)}).</p><div style="position:relative;display:flex;align-items:flex-end;gap:6px;height:220px;border-bottom:1px solid var(--line);padding-top:10px">${w.map(([n,v])=>`<div style="flex:1;display:flex;gap:2px;align-items:flex-end;height:100%" title="Week ${n}"><i style="flex:1;background:var(--line);height:${(+v.rev||0)/max*100}%"></i><i style="flex:1;background:var(--red);height:${Math.max(0,+v.profit||0)/max*100}%"></i></div>`).join('')}<div style="position:absolute;left:0;right:0;bottom:${tgt/max*100}%;border-top:2px dashed var(--slate)"></div></div><div style="display:flex;gap:6px">${w.map(([n])=>`<span class="note" style="flex:1;text-align:center">W${n}</span>`).join('')}</div></div>`}
+A.goals=()=>{const g=()=>({...DEFG,...get('goals',{})});$('#gwhy').onchange=e=>put('goals',{...g(),why:e.target.value});$('#dadd').onclick=()=>{const t=$('#dt').value.trim();if(!t)return;put('goals',{...g(),dreams:[...g().dreams,{t,a:+$('#da').value||0,done:false}]});render()};document.querySelectorAll('[data-dd]').forEach(c=>c.onchange=()=>{const x=g();x.dreams=x.dreams.map((d,i)=>i==c.dataset.dd?{...d,done:c.checked}:d);put('goals',x);render()});document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{const x=g();x.dreams=x.dreams.filter((d,i)=>i!=b.dataset.dx);put('goals',x);render()});document.querySelectorAll('[data-msd]').forEach(c=>c.onchange=()=>put('ms_'+c.dataset.msd,c.checked));document.querySelectorAll('[data-mst]').forEach(t=>t.onchange=()=>{const x=g();x.ms=x.ms.map((m,i)=>i==t.dataset.mst?[m[0],t.value]:m);put('goals',x)})};
+
+/* Weekly review */
+let RW=null;
+R.review=()=>{const w=RW||weekNow();const v=get('wk_'+w,{}),start=weekDate(w);let plan=0,dn=0;CORE.forEach((r,i)=>{if(SCH[i]===w)plan++;const d=get(pk(i))?.d;if(d&&d>=start&&d<addD(start,7)&&st(pk(i))==='Done')dn++});let mins=0,days=0;for(let k=0;k<7;k++){const dd=get('day_'+addD(start,k));if(dd){mins+=dd.mins||0;if(score(addD(start,k))>=.6)days++}}
+ const roas=v.spend?(+v.rev||0)/(+v.spend):0;const F=(id,l,t='number')=>`<label class="f">${l}<input type="${t}" data-wf="${id}" value="${esc(v[id]??'')}"></label>`,T=(id,l)=>`<label class="f">${l}<textarea data-wf="${id}">${esc(v[id]??'')}</textarea></label>`;
+ return `<div class="top"><div><p class="kicker">Every Sunday</p><h1>Week ${w} review</h1><p class="sub">Week of ${fdate(start)}. Be honest – this is how a mentor checks you.</p></div><div class="row"><button class="btn sm ghost" id="wprev">← Week ${w-1}</button><button class="btn sm ghost" id="wnext">Week ${w+1} →</button></div></div>
+ <div class="grid g4"><div class="card stat"><div class="big">${dn}/${plan}</div><div class="lbl">lessons done / planned</div></div><div class="card stat"><div class="big">${Math.round(mins/60*10)/10}</div><div class="lbl">focus hours logged</div></div><div class="card stat"><div class="big">${days}/7</div><div class="lbl">days with 60%+ score</div></div><div class="card stat"><div class="big">${roas?roas.toFixed(2):'–'}</div><div class="lbl">ROAS this week</div></div></div>
+ <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Business numbers</h3><div class="grid g2">${F('rev','Revenue (₹)')}${F('spend','Ad spend (₹)')}${F('orders','Orders')}${F('deliv','Delivery % (COD)')}${F('profit','Profit after everything (₹)')}${F('energy','Energy / discipline (1–10)')}</div></div>
+ <div class="card"><h3>Reflection</h3>${T('lessons','Top 3 lessons')}${T('applied','What I did on my brand')}${T('qs','Questions for Sovansh')}</div></div>
+ <h2 style="margin-top:22px">Trend</h2>${resultsChart(weeks())}`};
+A.review=()=>{const w=RW||weekNow();$('#wprev').onclick=()=>{RW=Math.max(1,w-1);render()};$('#wnext').onclick=()=>{RW=w+1;render()};document.querySelectorAll('[data-wf]').forEach(x=>x.onchange=()=>{put('wk_'+w,{...get('wk_'+w,{}),[x.dataset.wf]:x.value})})};
+
+/* Numbers */
+let NT=0;
+const UEI=[['p','Selling price (₹)',999],['cogs','Landed COGS per unit (₹)',160],['pack','Packing + insert (₹)',40],['fee','Gateway + COD fee (₹)',85],['ship','Forward shipping (₹)',70],['rto','Avg RTO cost per shipped order (₹)',90],['dr','Delivery rate on COD (%)',72],['tr','Target ROAS',2.5],['spend','Ad spend for 30 days (₹)',600000]];
+R.numbers=()=>`<div class="top"><div><p class="kicker">Know your numbers</p><h1>Numbers</h1><p class="sub">Your mentor's breakeven maths, his launch gates, and every metric explained.</p></div></div><div class="tabsrow">${['Unit economics','Product scorecard','Metrics glossary'].map((t,i)=>`<button data-nt="${i}" class="${NT===i?'on':''}">${t}</button>`).join('')}</div><div id="nbody">${[ueView,psView,metView][NT]()}</div>`;
+function ue(){const v={...Object.fromEntries(UEI.map(x=>[x[0],x[2]])),...get('ue',{})},n=k=>+v[k]||0;const cm=n('p')-n('cogs')-n('pack')-n('rto')-n('fee'),beA=cm>0?n('p')/cm:null,g=n('p')-n('cogs')-n('pack')-n('fee')-n('ship'),dm=g*n('dr')/100,dmp=n('p')?dm/n('p'):0,beB=dmp>0?1/dmp:null,rev=n('spend')*n('tr'),prof=rev*dmp-n('spend'),early=beB?n('spend')*(beB+.2)*dmp-n('spend'):null,cs=n('p')?(n('cogs')+n('ship'))/n('p'):0,gm=n('p')?g/n('p'):0;return {v,cm,beA,g,dm,dmp,beB,rev,prof,early,cs,gm,p:n('p')}}
+function ueView(){const u=ue(),f=x=>x==null?'no margin':x.toFixed(2);const chk=(ok,t)=>`<div class="chk"><div class="t" style="color:${ok?'var(--ok)':'var(--red)'}">${ok?'✓':'✕'} ${t}</div></div>`;
+ return `<div class="grid g2"><div class="card"><h3>Your numbers</h3><p class="note">Example values are from Sovansh's lectures. Round costs up.</p><div class="grid g2">${UEI.map(([k,l])=>`<label class="f">${l}<input type="number" data-ue="${k}" value="${esc(u.v[k])}"></label>`).join('')}</div></div>
+ <div class="grid" style="align-content:start"><div class="hero" style="grid-template-columns:1fr;margin:0"><p style="margin:0">Breakeven ROAS (strict – use this)</p><div class="big" style="color:var(--bg);font-size:52px">${f(u.beB)}</div><p>Scale only above <b>${u.beB?(u.beB+1).toFixed(2):'–'}</b> · breakeven CPA ${inr(u.dm)}</p></div>
+ <div class="card"><table><tr><td>Method A (Meta Machine) breakeven</td><td><b>${f(u.beA)}</b></td></tr><tr><td>Contribution margin / order</td><td>${inr(u.cm)}</td></tr><tr><td>Gross margin / shipped order</td><td>${inr(u.g)}</td></tr><tr><td>Delivered margin / attempted order</td><td>${inr(u.dm)} (${Math.round(u.dmp*100)}%)</td></tr><tr><td>30-day revenue at target ROAS</td><td>${inr(u.rev)}</td></tr><tr><td>30-day true profit</td><td><b style="color:${u.prof<0?'var(--red)':'var(--ok)'}">${inr(u.prof)}</b></td></tr><tr><td>Profit at breakeven + 0.2</td><td>${u.early==null?'–':inr(u.early)}</td></tr></table>
+ ${chk(u.cs<=.35,'COGS + shipping ≤ 35% of price ('+Math.round(u.cs*100)+'%)')}${chk(u.gm>=.6,'Gross margin ≥ 60% ('+Math.round(u.gm*100)+'%)')}${chk(u.p>=2499,'Price at or above his ₹2,499 floor')}</div></div></div>`}
+const PSF=[['name','Product','text'],['t3','3-second test','sel',['Wait, what is that?','Hmm interesting','Oh I have one of those']],['vw','Visual wow','r'],['ps','Problem severity','r'],['id','Identity signal','r'],['so','Story-ability','r'],['de','Demonstrability','r'],['dr','Dream outcome','r'],['li','Likelihood','r'],['ti','Time to result (10 = instant)','r'],['ef','Low effort (10 = none)','r'],['rf','Red flags','sel',['None','1 flag','2+ flags']],['pk','Painkiller?','sel',['Painkiller','Vitamin – reframed as identity pain','Vitamin – no reframe']],['tp','Customer temperature','sel',['Burning','Hot','Warm','Cold']],['pr','Selling price ₹','n'],['cg','COGS ₹','n'],['sh','Shipping ₹','n']];
+function verdict(p){const n=k=>+p[k]||0,sc=n('vw')+n('ps')+n('id')+n('so')+n('de'),ve=n('dr')+n('li')+n('ti')+n('ef'),cs=n('pr')?(n('cg')+n('sh'))/n('pr'):1,f=[];if(p.t3!=='Wait, what is that?')f.push('3-second test');if(sc<30)f.push('scorecard '+sc+'/50');if(ve<30)f.push('value equation '+ve+'/40');if(p.rf!=='None')f.push('red flag');if(p.pk==='Vitamin – no reframe')f.push('vitamin');if(p.tp==='Cold'||p.tp==='Warm')f.push('audience not hot');if(cs>.35)f.push('COGS+ship '+Math.round(cs*100)+'%');if(n('pr')<2499)f.push('price < ₹2,499');return {sc,ve,f}}
+function psView(){const list=Object.keys(S).filter(k=>k.startsWith('prod_')&&S[k]).map(k=>[k,S[k]]);
+ return `<div class="grid g2"><div class="card"><h3>Score a product</h3><p class="note">Sovansh's gates: 3-sec test, scorecard ≥30/50, value equation ≥30/40, no red flags, painkiller, hot buyers, COGS+ship ≤35%, price ≥₹2,499.</p><form id="psform" class="grid g2">${PSF.map(([k,l,t,o])=>t==='sel'?`<label class="f">${l}<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`:`<label class="f">${l}<input name="${k}" type="${t==='text'?'text':'number'}" ${t==='r'?'min="1" max="10" value="5"':''} ${k==='name'?'required':''}></label>`).join('')}<button class="btn red" style="grid-column:1/-1">Save & score</button></form></div>
+ <div><h3>Your products</h3>${list.length?list.map(([k,p])=>{const v=verdict(p);return `<div class="card" style="margin-bottom:10px;border-left:5px solid ${v.f.length?'var(--red)':'var(--ok)'}"><div class="row" style="justify-content:space-between"><b>${esc(p.name)}</b><button class="btn sm ghost" data-pdel="${esc(k)}">Delete</button></div><p class="note">Scorecard ${v.sc}/50 · value ${v.ve}/40 · ${esc(p.pk)} · ${esc(p.tp)}</p><p>${v.f.length?'✕ Fix: '+esc(v.f.join(' · ')):'✓ Passes all gates – write the Sunday brief'}</p></div>`}).join(''):'<p class="note">No products yet. Score your current product first.</p>'}</div></div>`}
+function metView(){return `<div class="card scroll"><table class="stack"><thead><tr><th>Level</th><th>Metric</th><th>Formula</th><th>What it tells you</th><th>India note</th><th>Taught in</th></tr></thead><tbody>${C.MET.map(m=>`<tr>${m.map((x,j)=>`<td>${j===1?'<b>'+esc(x)+'</b>':esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+A.numbers=()=>{document.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{NT=+b.dataset.nt;render()});
+ document.querySelectorAll('[data-ue]').forEach(x=>x.onchange=()=>{put('ue',{...get('ue',{}),[x.dataset.ue]:x.value});const y=scrollY;render();scrollTo(0,y)});
+ const f=$('#psform');if(f)f.onsubmit=e=>{e.preventDefault();const p=Object.fromEntries(new FormData(f));put('prod_'+Date.now(),p);render()};
+ document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{put(b.dataset.pdel,null);delete S[b.dataset.pdel];saveLocal();render()})};
+
+/* India */
+R.india=()=>`<div class="top"><div><p class="kicker">US advice → Indian action</p><h1>India playbook</h1><p class="sub">Evolve and Daily Mentor are built for US/UK brands. Keep this open while you watch.</p></div></div>
+ <div class="grid g2">${C.IND.map(r=>`<div class="card"><p class="kicker">${esc(r[0])}</p><p class="note"><b>Course says:</b> ${esc(r[1])}</p><p><b>In India:</b> ${esc(r[2])}</p><p class="note">${esc(r[3])}</p></div>`).join('')}</div>
+ <h2 style="margin-top:22px">Festive & sale calendar</h2><p class="sub">Dates move every year – check each season.</p><div class="card scroll"><table class="stack"><thead><tr><th>When</th><th>Moment</th><th>Prepare</th><th>Start prep</th></tr></thead><tbody>${C.CAL.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <h2 style="margin-top:22px">India add-ons from your Library</h2><div class="grid g2">${C.ADD.map(r=>`<div class="card"><b>${esc(r[0])}</b><p>${esc(r[1])}</p><p class="note">${esc(r[2])} · ${esc(r[3])}</p></div>`).join('')}</div>`;
+
+/* Library */
+let BF={pri:'India add-on',q:'',course:'',page:0};
+R.library=()=>`<div class="top"><div><p class="kicker">Everything else</p><h1>Library</h1><p class="sub">D: drive courses and Paid Courses extras. Use after the Core, or when a topic comes up. India add-ons first.</p></div></div><div id="lbody"><p>Loading library…</p></div>`;
+async function loadLib(){if(LIB)return LIB;const r=await fetch('data/library.json');LIB=await r.json();return LIB}
+A.library=async()=>{await loadLib();const courses=[...new Set(LIB.map(x=>x[1]))];
+ $('#lbody').innerHTML=`<div class="grid g3" style="margin-bottom:14px"><label class="f">Priority<select id="bp">${['','India add-on','Mindset','Recommended','Optional','Reference'].map(p=>`<option value="${p}" ${p===BF.pri?'selected':''}>${p||'All'}</option>`).join('')}</select></label><label class="f">Course<select id="bc"><option value="">All courses</option>${courses.map(c=>`<option ${c===BF.course?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="f">Search<input type="text" id="bq" value="${esc(BF.q)}"></label></div><div id="blist"></div>`;
+ const up=()=>{BF.pri=$('#bp').value;BF.course=$('#bc').value;BF.q=$('#bq').value;BF.page=0;libList()};$('#bp').onchange=up;$('#bc').onchange=up;$('#bq').oninput=up;libList()};
+function libList(){const f=LIB.map((x,i)=>i).filter(i=>{const x=LIB[i];return(!BF.pri||x[5]===BF.pri)&&(!BF.course||x[1]===BF.course)&&(!BF.q||(x[3]+' '+x[1]+' '+x[2]).toLowerCase().includes(BF.q.toLowerCase()))});const per=40,pages=Math.max(1,Math.ceil(f.length/per));BF.page=Math.min(BF.page,pages-1);const done=f.filter(i=>st(lk(i))==='Done').length;
+ $('#blist').innerHTML=`<p class="note">${f.length} videos · ${done} done · ${Math.round(f.reduce((a,i)=>a+(LIB[i][4]||0),0)/60)} hrs</p><div class="card">${f.slice(BF.page*per,BF.page*per+per).map(i=>{const x=LIB[i],d=st(lk(i))==='Done';return `<div class="chk ${d?'done':''}"><input type="checkbox" data-lb="${i}" ${d?'checked':''} aria-label="Mark watched"><div style="flex:1"><div class="t">${esc(x[3])}</div><div class="m">${esc(x[1])} · ${esc(x[2])} · ${Math.round(x[4]||0)} min · ${esc(x[5])}</div></div><button class="btn sm ghost" data-copy="${esc(x[6])}">Path</button></div>`}).join('')}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn sm ghost" id="bprev" ${BF.page?'':'disabled'}>Previous</button><span class="note">Page ${BF.page+1} of ${pages}</span><button class="btn sm ghost" id="bnext" ${BF.page<pages-1?'':'disabled'}>Next</button></div>`;
+ document.querySelectorAll('[data-lb]').forEach(c=>c.onchange=()=>{put(lk(c.dataset.lb),c.checked?{s:'Done',d:today()}:null);c.closest('.chk').classList.toggle('done',c.checked)});bindCopy($('#blist'));$('#bprev').onclick=()=>{BF.page--;libList()};$('#bnext').onclick=()=>{BF.page++;libList()}}
+
+/* AI coach */
+let CH=[],sample=null,busy=false;
+R.coach=()=>`<div class="top"><div><p class="kicker">Your mentor, on call</p><h1>AI coach</h1><p class="sub">It sees your plan, progress, goals and last review. Tough love, Indian context.</p></div></div>
+ <div id="coachbody"><p class="note">Connecting…</p></div>`;
+function context(){const s=stats(),c=cfg(),g={...DEFG,...get('goals',{})},ses=currentSession(),w=weekNow(),last=get('wk_'+(w-1),{}),d=today();const doneToday=tasksFor(d).filter(([k])=>dayDoc(d).t?.[k]).map(x=>x[1]);
+ return `You are a tough but caring Indian D2C ecommerce mentor coaching a founder who works a 9:30 PM–6:30 AM night shift and has ~2 hrs/day to study plus 2 hrs commute. He has an Indian Shopify brand (COD market), a paid 1:1 mentor named Sovansh, and is studying Spencer Pawliw's Evolve (Origins → Evolve → Apex) and Davie Fogarty's Daily Mentor Academy. Always translate US advice to India (COD/RTO, WhatsApp, GST, INR, Instagram not TikTok, Diwali not BFCM). Be direct, specific and short (under 180 words unless asked). End with ONE concrete next action. Never invent his numbers.
+Today: ${d} (${DAYN[pd(d).getDay()]}). Plan start ${c.start}, week ${w}. Goal date ${c.goal}, target profit ${inr(c.target)}/month.
+Core progress: ${s.done}/${s.tot} lessons (${Math.round(s.pct*100)}%), ${s.gap>=0?s.gap+' ahead':(-s.gap)+' behind'} plan. Streak ${streak()} days. Today's checklist done: ${doneToday.join('; ')||'nothing yet'}.
+Current session: ${ses?ses.id+' '+ses.t+' – action: '+ses.act:'core done'}.
+Sovansh lectures done: ${C.STAT.filter((x,i)=>get('mn_s'+i,x[4])==='Done').length}/6.
+His why: ${g.why||'not written yet'}. Last week's numbers: revenue ${last.rev||'?'}, ad spend ${last.spend||'?'}, orders ${last.orders||'?'}, delivery% ${last.deliv||'?'}, profit ${last.profit||'?'}.`}
+const QP=['Give me my briefing for today','I feel lazy and don\'t want to study today','Review my last week honestly','Explain my current session like I\'m new','What should I fix first on my store?'];
+function paintChat(){$('#chat').innerHTML=CH.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')}
+A.coach=async()=>{try{sample=sample||await window.claude?.use?.('sample')}catch(e){sample=null}
+ if(!sample){$('#coachbody').innerHTML='<div class="alert">The AI coach works when you open this app from its claude.ai link. Everything else works everywhere.</div>';return}
+ CH=get('coach',[]);
+ $('#coachbody').innerHTML=`<div class="row">${QP.map((q,i)=>`<button class="btn sm ghost" data-qp="${i}">${esc(q)}</button>`).join('')}</div><div class="chat" id="chat"></div><form id="cf" class="row"><input type="text" id="cin" placeholder="Ask your coach…" style="flex:1"><button class="btn red">Send</button><button type="button" class="btn ghost" id="cclr">Clear</button></form><p class="note" id="cnote"></p>`;
+ paintChat();
+ const ask=async q=>{if(busy||!q.trim())return;busy=true;CH.push({role:'user',content:q});CH.push({role:'assistant',content:'Thinking…'});paintChat();const msgs=[{role:'user',content:context()+'\n\nReply "ok".'},{role:'assistant',content:'ok'},...CH.slice(-11,-1)];
+  try{const r=await sample(msgs,{modelTier:'default',cache:false,onText:({text})=>{CH[CH.length-1].content=text;paintChat()}});CH[CH.length-1].content=r.text}catch(e){CH[CH.length-1].content=e?.code==='rate_limited'?'Rate limited – try again in a minute.':e?.code==='not_granted'?'Permission not granted for the coach.':'Could not reach the coach right now.'}
+  busy=false;paintChat();put('coach',CH.slice(-12))};
+ document.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>ask(QP[+b.dataset.qp]));
+ $('#cf').onsubmit=e=>{e.preventDefault();const v=$('#cin').value;$('#cin').value='';ask(v)};$('#cclr').onclick=()=>{CH=[];put('coach',[]);paintChat()}};
+
+/* Settings */
+R.settings=()=>{const c=cfg(),F=(k,l,t='number',x='')=>`<label class="f">${l}<input type="${t}" data-cf="${k}" value="${esc(c[k])}" ${x}></label>`;
+ return `<div class="top"><div><p class="kicker">Make it yours</p><h1>Settings</h1><p class="sub" id="syncnote">${esc($('#sync').textContent)}</p></div></div>
+ <div class="grid g2"><div class="card"><h3>Plan</h3><div class="grid g2">${F('name','Your name','text')}${F('start','Core plan start (Monday)','date')}${F('desk','Desk hours / day','number','step="0.5" min="0.5"')}${F('dsp','Desk playback speed','number','step="0.25" min="1"')}${F('com','Commute hours / day','number','step="0.5" min="0"')}${F('csp','Commute speed','number','step="0.25" min="1"')}${F('days','Study days / week','number','min="1" max="7"')}</div>
+ <label class="chk" style="margin-top:8px"><input type="checkbox" id="adslive" ${c.ads?'checked':''}><div><div class="t">My ads are live</div><div class="m">Adds the morning kill list to your daily checklist.</div></div></label></div>
+ <div class="card"><h3>1-year goal</h3><div class="grid g2">${F('goal','Goal date','date')}${F('target','Monthly profit target (₹)')}</div></div></div>
+ <div class="card" style="margin-top:16px"><h3>Backup</h3><p class="note">Your progress syncs through your Claude account when opened from the claude.ai link. Keep a backup anyway, especially if you also use a GitHub copy.</p><div class="row"><button class="btn" id="exp">Download backup</button><button class="btn ghost" id="cpy">Copy backup text</button><label class="btn ghost" style="display:inline-flex;align-items:center">Restore from file<input type="file" id="imp" accept=".json,application/json" hidden></label></div><textarea id="bk" placeholder="…or paste backup text here and press Restore" style="margin-top:10px"></textarea><button class="btn sm ghost" id="imp2" style="margin-top:8px">Restore from text</button><p class="note" id="bkmsg"></p></div>`};
+A.settings=()=>{document.querySelectorAll('[data-cf]').forEach(x=>x.onchange=()=>{const v=x.type==='number'?+x.value:x.value;put('settings',{...get('settings',{}),[x.dataset.cf]:v});schedule()});$('#adslive').onchange=e=>put('settings',{...get('settings',{}),ads:e.target.checked});
+ const data=()=>JSON.stringify({app:'ecom-mastery',v:1,at:new Date().toISOString(),S});
+ $('#exp').onclick=async()=>{try{const dl=await window.claude?.use?.('downloads');if(!dl){if(window.claude)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data()],{type:'application/json'}));a.download='ecom-mastery-backup-'+today()+'.json';a.click();$('#bkmsg').textContent='Backup downloaded.';return}await dl.save({filename:'ecom-mastery-backup-'+today()+'.json',data:data()});$('#bkmsg').textContent='Backup saved.'}catch(e){$('#bk').value=data();$('#bkmsg').textContent='Download not available here – the backup text is in the box above. Copy it somewhere safe.'}};
+ $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(data());$('#bkmsg').textContent='Copied.'}catch(e){$('#bk').value=data();$('#bkmsg').textContent='Copy blocked – the text is in the box; select and copy it.'}};
+ const restore=t=>{try{const o=JSON.parse(t);if(!o.S)throw 0;Object.entries(o.S).forEach(([k,v])=>put(k,v));schedule();$('#bkmsg').textContent='Restored '+Object.keys(o.S).length+' items.'}catch(e){$('#bkmsg').textContent='That is not a valid backup.'}};
+ $('#imp').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restore)};$('#imp2').onclick=()=>restore($('#bk').value)};
+
+/* export hook */
+addEventListener('claude:export',e=>e.detail?.setRows?.('#view',CORE.map((r,i)=>({Session:r[1],Lesson:r[5],Course:r[3],Priority:r[7],Status:st(pk(i))||'Not started'}))));
+
+/* boot */
+(async()=>{try{const [a,b]=await Promise.all([fetch('data/core.json'),fetch('data/content.json')]);CORE=await a.json();C=await b.json();schedule();render();connect()}catch(e){$('#view').innerHTML='<h1>Could not load the plan</h1><p>'+esc(e.message||e)+'</p><p>If you opened index.html straight from your computer, open it through the hosted link instead (browsers block local data files).</p>'}})();
+}
+</script>
+</body>
+</html>
